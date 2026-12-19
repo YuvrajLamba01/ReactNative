@@ -1,12 +1,13 @@
-import { Alert, Image, Pressable, StyleSheet, Text, View } from 'react-native';
-import type { Product } from '../data/products';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useCart } from '../context/CartContext';
+import type { Product } from '../types/product';
 
-type ProductCardProps = {
-  product: Product;
-  onAdd: (product: Product) => void;
-};
+type ProductCardProps = { product: Product };
 
-export default function ProductCard({ product, onAdd }: ProductCardProps) {
+export default function ProductCard({ product }: ProductCardProps) {
+  const { getProductCount, addToCart, decrementQuantity } = useCart();
+  const count = getProductCount(product.id);
+
   return (
     <View style={styles.card}>
       <Image source={{ uri: product.image }} style={styles.image} resizeMode="cover" />
@@ -15,22 +16,30 @@ export default function ProductCard({ product, onAdd }: ProductCardProps) {
         <Text style={styles.quantity}>{product.quantity}</Text>
         <View style={styles.footer}>
           <Text style={styles.price}>₹{product.price}</Text>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`Add ${product.name}`}
-            onPress={() => onAdd(product)}
-            style={({ pressed }) => [styles.addButton, pressed && styles.pressed]}
-          >
-            <Text style={styles.addText}>ADD</Text>
-          </Pressable>
+          {count === 0 ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Add ${product.name}`}
+              onPress={() => addToCart(product)}
+              style={({ pressed }) => [styles.addButton, pressed && styles.pressed]}
+            >
+              <Text style={styles.addText}>ADD</Text>
+            </Pressable>
+          ) : (
+            <View style={styles.quantityControls}>
+              <Pressable accessibilityRole="button" accessibilityLabel={`Decrease ${product.name}`} onPress={() => decrementQuantity(product.id)} style={styles.controlButton}>
+                <Text style={styles.controlText}>−</Text>
+              </Pressable>
+              <Text accessibilityLabel={`${count} selected`} style={styles.count}>{count}</Text>
+              <Pressable accessibilityRole="button" accessibilityLabel={`Increase ${product.name}`} onPress={() => addToCart(product)} style={styles.controlButton}>
+                <Text style={styles.controlText}>+</Text>
+              </Pressable>
+            </View>
+          )}
         </View>
       </View>
     </View>
   );
-}
-
-export function showAddAlert(product: Product) {
-  Alert.alert('Cart coming soon', `${product.name} can be added when cart checkout is available.`);
 }
 
 const styles = StyleSheet.create({
@@ -52,4 +61,8 @@ const styles = StyleSheet.create({
   addButton: { minWidth: 52, height: 32, borderRadius: 16, backgroundColor: '#22543D', alignItems: 'center', justifyContent: 'center' },
   pressed: { opacity: 0.7 },
   addText: { color: '#FFFFFF', fontSize: 12, fontWeight: '800' },
+  quantityControls: { height: 32, flexDirection: 'row', alignItems: 'center', borderRadius: 16, backgroundColor: '#E5ECE3', overflow: 'hidden' },
+  controlButton: { width: 30, height: 32, alignItems: 'center', justifyContent: 'center' },
+  controlText: { color: '#22543D', fontSize: 18, fontWeight: '900' },
+  count: { minWidth: 22, textAlign: 'center', color: '#1C2A20', fontSize: 13, fontWeight: '800' },
 });
